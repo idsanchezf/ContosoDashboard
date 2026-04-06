@@ -5,6 +5,12 @@
 **Status**: Draft
 **Input**: Stakeholder brief: StakeholderDocs/document-upload-and-management-feature.md
 
+## Clarifications
+
+### Session 2026-04-06
+
+- Q: How should virus/malware scanning be handled in the training (offline) environment? → A: Option A — Simulate scan (always accept files, log scan event; do not block uploads in training). Production must integrate a real scanning service that can block infected files.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Upload & Attach Metadata (Priority: P1)
@@ -82,6 +88,7 @@ Document owners can share documents with users or teams; recipients get in-app n
 - **FR-011**: System MUST log upload/download/delete/share actions for reporting and audit.
 - **FR-012**: System MUST notify recipients via in-app notification when a document is shared.
 - **FR-013**: System MUST enforce access controls so users only see documents they are authorized to access.
+ - **FR-014**: System MUST scan uploaded files for viruses and malware before storage. Implementation note: For the training/offline build, scanning will be simulated — uploads are accepted and a scan event is recorded in logs and activity history; simulated scans do not block uploads. Production deployments MUST integrate a real scanning service and block infected files according to policy.
 
 ### Key Entities
 
@@ -102,7 +109,7 @@ Document owners can share documents with users or teams; recipients get in-app n
 ## Assumptions
 
 - Training environment uses local filesystem storage; production migration will use blob storage behind an `IFileStorageService` abstraction.
-- Virus/malware scanning may be simulated in training; production should integrate a real scanning service.
+- Virus/malware scanning is REQUIRED. For the training/offline environment this scan is simulated: uploaded files are accepted, a scan event is logged and recorded in the activity log, and no uploads are blocked. Production systems MUST integrate a real scanning service that can reject infected files and meet organizational security policies.
 - Document preview for Office file formats (DOCX/XLSX/PPTX) is considered out-of-scope for initial release (preview limited to PDF and images).
 - Deleted documents are permanently removed after confirmation unless a future soft-delete policy is specified.
 
