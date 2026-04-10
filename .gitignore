@@ -257,6 +257,14 @@ ServiceFabricBackup/
 *.ldf
 *.ndf
 
+# Local development and editor files
+.vscode/
+.DS_Store
+Thumbs.db
+*.env
+*.env.*
+*.local
+
 # Business Intelligence projects
 *.rdl.data
 *.bim.layout

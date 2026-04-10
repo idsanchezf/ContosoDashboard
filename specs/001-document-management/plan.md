@@ -6,6 +6,13 @@
 
 Add document upload, secure storage, browsing, preview, sharing, and integration with projects/tasks. Implementation is offline-first for training (LocalFileStorageService), with an `IFileStorageService` abstraction to enable future Azure Blob migration.
 
+## Current Progress
+
+- Upload workflow is implemented in `Pages/Documents/Upload.razor` and `Services/DocumentService.cs`.
+- Server-side validation, file storage, document metadata persistence, and upload activity logging are in place.
+- Unit and integration tests for upload validation, persistence, and audit logging are present.
+- Browse/search, preview, replace/delete, and share/notification flows remain to be built.
+
 ## Technical Context
 
 **Language/Version**: .NET 10 (C#)
@@ -69,4 +76,14 @@ No constitution violations. Complexity notes:
 - `data-model.md` (phase 1)
 - `quickstart.md` (phase 1)
 - `/contracts/*` (phase 1)
+
+## Remaining Work
+
+The document upload feature currently has a working upload flow with server-side validation, file storage, metadata persistence, and activity logging. The next prioritized work is:
+
+- Complete `US2` (Browse, Search & Project Documents): document listing, filtering, search endpoint, and list performance tuning.
+- Complete `US3` (Access, Preview, Replace, Delete): protected preview/download, replace flow, delete flow, and authorization checks for owners and project managers.
+- Complete `US4` (Share & Notifications): share creation, recipient visibility, and integration with `NotificationService`.
+- Validate security and access controls for all document endpoints and ensure `DocumentActivityLog` covers upload/download/delete/share.
+- Keep the plan and tasks updated with progress status as each story is implemented.
 

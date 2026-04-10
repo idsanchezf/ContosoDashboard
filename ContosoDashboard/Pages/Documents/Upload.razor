@@ -1,0 +1,350 @@
+@page "/documents/upload"
+@using ContosoDashboard.Services
+@using ContosoDashboard.Models
+@using ContosoDashboard.Services.Validation
+@using Microsoft.AspNetCore.Authorization
+@using System.Security.Claims
+@using System.ComponentModel.DataAnnotations
+@attribute [Authorize]
+@inject IDocumentService DocumentService
+@inject IProjectService ProjectService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager NavigationManager
+
+<PageTitle>Upload Document - ContosoDashboard</PageTitle>
+
+<div class="container">
+    <div class="row mb-4">
+        <div class="col">
+            <h1>Upload Document</h1>
+            <p class="text-muted">Upload a new document with metadata</p>
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="alert alert-info">Loading projects...</div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-body">
+                        @if (!string.IsNullOrEmpty(successMessage))
+                        {
+                            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                                @successMessage
+                                <button type="button" class="btn-close" @onclick="@(() => successMessage = "")" aria-label="Close"></button>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrEmpty(errorMessage))
+                        {
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                @errorMessage
+                                <button type="button" class="btn-close" @onclick="@(() => errorMessage = "")" aria-label="Close"></button>
+                            </div>
+                        }
+
+                        <EditForm Model="@uploadModel" OnValidSubmit="HandleValidSubmit">
+                            <DataAnnotationsValidator />
+                            <ValidationSummary />
+
+                            <!-- File Upload Section -->
+                            <div class="mb-3">
+                                <label class="form-label" for="fileInput">
+                                    <strong>Select File</strong>
+                                    <span class="badge bg-info">Required</span>
+                                </label>
+                                <InputFile class="form-control" id="fileInput" 
+                                           OnChange="OnFileSelected"
+                                           accept=".pdf,.docx,.xlsx,.pptx,.txt,.png,.jpg,.jpeg,.gif" />
+                                <small id="fileHelp" class="form-text text-muted" style="display: block; margin-top: 5px;">
+                                    Allowed types: PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), PNG, JPG, GIF
+                                    <br />
+                                    Maximum file size: 25 MB
+                                </small>
+                                @if (selectedFile != null)
+                                {
+                                    <div class="mt-2">
+                                        <strong>Selected:</strong> @selectedFile.Name (@FormatFileSize(selectedFile.Size) bytes)
+                                    </div>
+                                }
+                            </div>
+
+                            <!-- Upload Progress Bar -->
+                            @if (isUploading)
+                            {
+                                <div class="mb-3">
+                                    <div class="progress">
+                                        <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                             role="progressbar" 
+                                             style="width: @(uploadProgress)%"
+                                             aria-valuenow="@uploadProgress" 
+                                             aria-valuemin="0" 
+                                             aria-valuemax="100">
+                                            @(uploadProgress)%
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+
+                            <!-- Title -->
+                            <div class="mb-3">
+                                <label class="form-label" for="title">
+                                    <strong>Document Title</strong>
+                                    <span class="badge bg-info">Required</span>
+                                </label>
+                                <InputText class="form-control" id="title" @bind-Value="uploadModel.Title" 
+                                           placeholder="Enter document title" />
+                                <ValidationMessage For="@(() => uploadModel.Title)" />
+                            </div>
+
+                            <!-- Category -->
+                            <div class="mb-3">
+                                <label class="form-label" for="category">
+                                    <strong>Category</strong>
+                                    <span class="badge bg-info">Required</span>
+                                </label>
+                                <InputSelect class="form-select" id="category" @bind-Value="uploadModel.Category">
+                                    <option value="">-- Select Category --</option>
+                                    <option value="Specification">Specification</option>
+                                    <option value="Design">Design</option>
+                                    <option value="Implementation">Implementation</option>
+                                    <option value="Testing">Testing</option>
+                                    <option value="Deployment">Deployment</option>
+                                    <option value="Training">Training</option>
+                                    <option value="Other">Other</option>
+                                </InputSelect>
+                                <ValidationMessage For="@(() => uploadModel.Category)" />
+                            </div>
+
+                            <!-- Description -->
+                            <div class="mb-3">
+                                <label class="form-label" for="description">
+                                    <strong>Description</strong>
+                                    <span class="badge bg-secondary">Optional</span>
+                                </label>
+                                <InputTextArea class="form-control" id="description" @bind-Value="uploadModel.Description" 
+                                               placeholder="Enter document description" rows="3" />
+                            </div>
+
+                            <!-- Tags -->
+                            <div class="mb-3">
+                                <label class="form-label" for="tags">
+                                    <strong>Tags</strong>
+                                    <span class="badge bg-secondary">Optional</span>
+                                </label>
+                                <InputText class="form-control" id="tags" @bind-Value="uploadModel.Tags" 
+                                           placeholder="Enter tags separated by commas" />
+                                <small class="form-text text-muted">Example: project-x, q1-2026, budget</small>
+                            </div>
+
+                            <!-- Associated Project -->
+                            <div class="mb-3">
+                                <label class="form-label" for="project">
+                                    <strong>Associated Project</strong>
+                                    <span class="badge bg-secondary">Optional</span>
+                                </label>
+                                <InputSelect class="form-select" id="project" @bind-Value="uploadModel.AssociatedProjectId">
+                                    <option value="">-- No Project --</option>
+                                    @foreach (var project in projects)
+                                    {
+                                        <option value="@project.ProjectId">@project.Name</option>
+                                    }
+                                </InputSelect>
+                            </div>
+
+                            <!-- Submit Buttons -->
+                            <div class="mb-3">
+                                <button type="submit" class="btn btn-primary" disabled="@(isUploading || selectedFile == null)">
+                                    @if (isUploading)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-2"></span>
+                                        <span>Uploading...</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Upload Document</span>
+                                    }
+                                </button>
+                                <a href="/documents" class="btn btn-secondary ms-2">Cancel</a>
+                            </div>
+                        </EditForm>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Upload Tips</h5>
+                        <ul class="small">
+                            <li>Maximum file size is <strong>25 MB</strong></li>
+                            <li>Supported formats: <strong>PDF, Word, Excel, PowerPoint, Images</strong></li>
+                            <li>Document title helps with searchability</li>
+                            <li>Use categories to organize documents</li>
+                            <li>Add tags for easier filtering</li>
+                            <li>Optional: Link document to a project</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private int currentUserId = 0;
+    private bool isLoading = true;
+    private bool isUploading = false;
+    private int uploadProgress = 0;
+    private string successMessage = "";
+    private string errorMessage = "";
+    private IBrowserFile? selectedFile;
+    private List<Project> projects = new();
+
+    private UploadDocumentModel uploadModel = new();
+
+    private class UploadDocumentModel
+    {
+        [Required(ErrorMessage = "Title is required")]
+        [StringLength(500, ErrorMessage = "Title cannot exceed 500 characters")]
+        public string Title { get; set; } = "";
+
+        [Required(ErrorMessage = "Category is required")]
+        public string Category { get; set; } = "";
+
+        [StringLength(int.MaxValue, ErrorMessage = "Description is too long")]
+        public string? Description { get; set; }
+
+        [StringLength(1000, ErrorMessage = "Tags cannot exceed 1000 characters")]
+        public string? Tags { get; set; }
+
+        public int? AssociatedProjectId { get; set; }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Get current user ID from authentication claims
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var authUser = authState.User;
+        var userIdClaim = authUser.FindFirst(ClaimTypes.NameIdentifier);
+        if (userIdClaim != null && int.TryParse(userIdClaim.Value, out int userId))
+        {
+            currentUserId = userId;
+        }
+
+        // Load projects for the current user
+        try
+        {
+            projects = await ProjectService.GetUserProjectsAsync(currentUserId);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Failed to load projects: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task OnFileSelected(InputFileChangeEventArgs e)
+    {
+        selectedFile = e.File;
+        errorMessage = "";
+
+        // Validate file extension
+        if (!FileValidator.IsExtensionAllowed(selectedFile.Name))
+        {
+            errorMessage = $"File type not allowed. Allowed types: PDF, Word, Excel, PowerPoint, PNG, JPG, GIF";
+            selectedFile = null;
+            return;
+        }
+
+        // Validate file size
+        if (!FileValidator.IsFileSizeAllowed(selectedFile.Size))
+        {
+            errorMessage = $"File size exceeds 25 MB limit. Selected file size: {FormatFileSize(selectedFile.Size)}";
+            selectedFile = null;
+            return;
+        }
+
+        await Task.CompletedTask;
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        if (selectedFile == null || currentUserId <= 0)
+        {
+            errorMessage = "Invalid upload request";
+            return;
+        }
+
+        isUploading = true;
+        uploadProgress = 0;
+        errorMessage = "";
+        successMessage = "";
+
+        try
+        {
+            // Read file into stream
+            using var stream = selectedFile.OpenReadStream(maxAllowedSize: 26 * 1024 * 1024); // 26 MB to allow slight overages
+            var buffer = new byte[stream.Length];
+            await stream.ReadAsync(buffer, 0, (int)stream.Length);
+
+            using var uploadStream = new MemoryStream(buffer);
+
+            // Simulate progress updates
+            uploadProgress = 25;
+            await Task.Delay(100);
+
+            // Call DocumentService to upload
+            var document = await DocumentService.UploadAsync(
+                uploadStream,
+                selectedFile.Name,
+                uploadModel.Title,
+                uploadModel.Category,
+                currentUserId,
+                uploadModel.AssociatedProjectId,
+                uploadModel.Description,
+                uploadModel.Tags
+            );
+
+            uploadProgress = 100;
+            successMessage = $"Document '{document.Title}' uploaded successfully!";
+
+            // Reset form
+            selectedFile = null;
+            uploadModel = new();
+
+            // Redirect after brief delay
+            await Task.Delay(1500);
+            NavigationManager.NavigateTo("/documents");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Upload failed: {ex.Message}";
+            uploadProgress = 0;
+        }
+        finally
+        {
+            isUploading = false;
+        }
+    }
+
+    private string FormatFileSize(long bytes)
+    {
+        string[] sizes = { "B", "KB", "MB", "GB" };
+        double len = bytes;
+        int order = 0;
+        while (len >= 1024 && order < sizes.Length - 1)
+        {
+            order++;
+            len = len / 1024;
+        }
+        return $"{len:0.##} {sizes[order]}";
+    }
+}

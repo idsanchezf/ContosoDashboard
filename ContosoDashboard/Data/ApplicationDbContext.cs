@@ -10,6 +10,7 @@ public class ApplicationDbContext : DbContext
     {
     }
 
+
     public DbSet<User> Users { get; set; } = null!;
     public DbSet<TaskItem> Tasks { get; set; } = null!;
     public DbSet<Project> Projects { get; set; } = null!;
@@ -17,6 +18,11 @@ public class ApplicationDbContext : DbContext
     public DbSet<Notification> Notifications { get; set; } = null!;
     public DbSet<ProjectMember> ProjectMembers { get; set; } = null!;
     public DbSet<Announcement> Announcements { get; set; } = null!;
+
+    // Document Management
+    public DbSet<Document> Documents { get; set; } = null!;
+    public DbSet<DocumentShare> DocumentShares { get; set; } = null!;
+    public DbSet<DocumentActivityLog> DocumentActivityLogs { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -63,6 +69,67 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<User>()
             .HasIndex(u => u.Email)
             .IsUnique();
+
+        // Configure Document relationships and keys
+        modelBuilder.Entity<Document>()
+            .HasKey(d => d.DocumentId);
+
+        modelBuilder.Entity<Document>()
+            .HasOne(d => d.Uploader)
+            .WithMany()
+            .HasForeignKey(d => d.UploaderId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Document>()
+            .HasOne(d => d.AssociatedProject)
+            .WithMany()
+            .HasForeignKey(d => d.AssociatedProjectId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<Document>()
+            .HasMany(d => d.ActivityLogs)
+            .WithOne(al => al.Document)
+            .HasForeignKey(al => al.DocumentId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Document>()
+            .HasMany(d => d.Shares)
+            .WithOne(ds => ds.Document)
+            .HasForeignKey(ds => ds.DocumentId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Configure DocumentActivityLog key and relationships
+        modelBuilder.Entity<DocumentActivityLog>()
+            .HasKey(al => al.ActivityId);
+
+        modelBuilder.Entity<DocumentActivityLog>()
+            .HasOne(al => al.PerformedByUser)
+            .WithMany()
+            .HasForeignKey(al => al.PerformedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Configure DocumentShare key and relationships
+        modelBuilder.Entity<DocumentShare>()
+            .HasKey(ds => ds.DocumentShareId);
+
+        // Add indexes for performance
+        modelBuilder.Entity<Document>()
+            .HasIndex(d => d.UploaderId);
+
+        modelBuilder.Entity<Document>()
+            .HasIndex(d => d.AssociatedProjectId);
+
+        modelBuilder.Entity<Document>()
+            .HasIndex(d => d.Title);
+
+        modelBuilder.Entity<Document>()
+            .HasIndex(d => d.Tags);
+
+        modelBuilder.Entity<DocumentActivityLog>()
+            .HasIndex(al => al.DocumentId);
+
+        modelBuilder.Entity<DocumentActivityLog>()
+            .HasIndex(al => al.PerformedByUserId);
 
         // Seed initial data
         SeedData(modelBuilder);

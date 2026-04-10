@@ -26,6 +26,10 @@ New features MUST include tests. Unit tests are REQUIRED for service/business lo
 
 ### Observability & Simplicity
 Implementations MUST favor simple, debuggable designs. Structured logging at key service boundaries is REQUIRED; avoid noisy telemetry in training artifacts. Keep APIs and modules small and well-documented to help learners reason about behavior.
+### Feature Planning & Completion
+Feature plans MUST clearly distinguish completed work from outstanding work. A feature is not considered complete until all acceptance criteria are met, security gates are satisfied, and any partial implementation is documented in the plan, task list, and constitution check.
+### Infrastructure Separation
+Service layer implementation MUST not depend directly on infrastructure or persistence implementations. Infrastructure dependencies must be injected through abstraction interfaces, with concrete persistence logic confined to the Data/Infrastructure layer.
 
 ### Versioning & Breaking Changes
 All public APIs, data schemas, and storage formats MUST follow semantic versioning. Breaking changes require a documented migration plan, a deprecation cycle, and a major version bump. Rationale: clear versioning prevents surprise breakage for learners and instructors.
@@ -41,6 +45,29 @@ Compliance notes:
 - Accessibility and secure defaults SHOULD be followed where practical and taught explicitly in documentation.
 
 ## Development Workflow
+## Unit Test Structure & Conventions
+
+### Test Project: ContosoDashboard.Tests
+- All unit tests for service/business logic are located in the `ContosoDashboard.Tests` project.
+- Test framework: xUnit (see ContosoDashboard.Tests.csproj for dependencies).
+- Mocking: Moq is used for mocking dependencies (e.g., DbContext, services).
+- Test files are organized by feature/service, e.g., `DocumentServiceTests/UploadAsyncTests.cs`.
+- Each test class targets a specific method or scenario (e.g., `UploadAsyncTests`).
+- Example test class:
+
+	namespace ContosoDashboard.Tests.DocumentServiceTests
+	{
+			public class UploadAsyncTests
+			{
+					[Fact]
+					public async Task UploadAsync_ThrowsIfExtensionNotAllowed() { /* ... */ }
+					[Fact]
+					public async Task UploadAsync_ThrowsIfFileTooLarge() { /* ... */ }
+			}
+	}
+
+- Test project references the main project for access to internal types.
+- All new service/business logic must include or update unit tests in this structure.
 - Branch naming: `feature/###-short-name` or `fix/###-short-name`.
 - Pull requests MUST include:
 	- A link to the feature spec/plan (if applicable).

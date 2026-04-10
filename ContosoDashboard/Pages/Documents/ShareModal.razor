@@ -1,0 +1,50 @@
+@using ContosoDashboard.Models
+@using Microsoft.AspNetCore.Components.Forms
+@inject IDocumentService DocumentService
+
+<EditForm Model="@shareModel" OnValidSubmit="HandleShareSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <div class="mb-3">
+        <label class="form-label">User to share with</label>
+        <InputNumber class="form-control" @bind-Value="shareModel.SharedWithUserId" />
+        <small class="form-text text-muted">(UserId, replace with user picker in production)</small>
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Team to share with</label>
+        <InputNumber class="form-control" @bind-Value="shareModel.SharedWithTeamId" />
+        <small class="form-text text-muted">(TeamId, optional)</small>
+    </div>
+    <button type="submit" class="btn btn-primary">Share</button>
+    <button type="button" class="btn btn-secondary" @onclick="OnCancel">Cancel</button>
+</EditForm>
+
+@code {
+    [Parameter] public int DocumentId { get; set; }
+    [Parameter] public EventCallback OnSuccess { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private ShareModel shareModel = new();
+    private string? errorMessage;
+
+    private async Task HandleShareSubmit()
+    {
+        errorMessage = null;
+        try
+        {
+            await DocumentService.ShareAsync(DocumentId, shareModel.SharedWithUserId, shareModel.SharedWithTeamId, 0); // TODO: Pass current userId
+            if (OnSuccess.HasDelegate)
+                await OnSuccess.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+    }
+
+    public class ShareModel
+    {
+        public int? SharedWithUserId { get; set; }
+        public int? SharedWithTeamId { get; set; }
+    }
+}

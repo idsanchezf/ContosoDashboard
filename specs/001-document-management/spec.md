@@ -88,7 +88,7 @@ Document owners can share documents with users or teams; recipients get in-app n
 - **FR-011**: System MUST log upload/download/delete/share actions for reporting and audit.
 - **FR-012**: System MUST notify recipients via in-app notification when a document is shared.
 - **FR-013**: System MUST enforce access controls so users only see documents they are authorized to access.
- - **FR-014**: System MUST scan uploaded files for viruses and malware before storage. Implementation note: For the training/offline build, scanning will be simulated — uploads are accepted and a scan event is recorded in logs and activity history; simulated scans do not block uploads. Production deployments MUST integrate a real scanning service and block infected files according to policy.
+ - **FR-014**: System MUST scan uploaded files for viruses and malware before storage. For the training/offline build, scanning may be simulated — uploads are accepted and a scan event is recorded in logs and activity history; simulated scans do not block uploads. Production deployments MUST integrate a real scanning service and block infected files according to policy.
 
 ### Key Entities
 
@@ -108,14 +108,14 @@ Document owners can share documents with users or teams; recipients get in-app n
 
 ## Assumptions
 
-- Training environment uses local filesystem storage; production migration will use blob storage behind an `IFileStorageService` abstraction.
-- Virus/malware scanning is REQUIRED. For the training/offline environment this scan is simulated: uploaded files are accepted, a scan event is logged and recorded in the activity log, and no uploads are blocked. Production systems MUST integrate a real scanning service that can reject infected files and meet organizational security policies.
+- The training/offline environment must support secure document uploads without relying on external storage services. Production deployments may use a managed storage backend, but documents must remain protected and access-controlled.
+- Virus/malware scanning is REQUIRED. For the training/offline environment this scan may be simulated: uploaded files are accepted, a scan event is logged and recorded in the activity log, and no uploads are blocked. Production systems MUST integrate a real scanning service that can reject infected files and meet organizational security policies.
 - Document preview for Office file formats (DOCX/XLSX/PPTX) is considered out-of-scope for initial release (preview limited to PDF and images).
 - Deleted documents are permanently removed after confirmation unless a future soft-delete policy is specified.
 
 ## Constraints
 
-- Must run offline for training; local filesystem storage required.
+- Must support offline training operation without requiring external storage services; uploaded documents must remain protected and access-controlled.
 - Database: DocumentId uses integer keys to match existing schema; Category stored as text.
 - Max file size 25 MB per file; MIME type storage must accommodate up to 255 characters.
 
@@ -134,7 +134,7 @@ Document owners can share documents with users or teams; recipients get in-app n
 ## Next Steps
 
 1. Convert this spec into an implementation plan (`/speckit.plan`) and generate tasks (`/speckit.tasks`).
-2. Implement `IFileStorageService` abstraction (Local implementation) and `DocumentService` with unit and integration tests.
+2. Define the document storage and service layer in the implementation plan, then create unit and integration tests.
 3. Add simple dashboard widgets (recent documents) and task integration as described in stakeholder doc.
 
 ***
